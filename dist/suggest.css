@@ -1,0 +1,26 @@
+.suggestion-page { padding-block: clamp(2rem, 5vw, 5rem); }
+.suggestion-page h1 { font-size: clamp(2.4rem, 1.6rem + 3vw, 4rem); }
+.suggestion-page .intro { margin: .8rem 0 1.8rem; max-width: 62ch; color: var(--muted); }
+.suggestion-grid { display: grid; grid-template-columns: minmax(17rem,.75fr) minmax(0,1.65fr); gap: clamp(1rem, 3vw, 3rem); align-items: start; }
+#suggest-form, .suggestion-output { border: 1px solid var(--line); border-radius: 6px; padding: clamp(1rem, 2.25vw, 1.9rem); }
+#suggest-form fieldset { border: 0; padding: 0; margin: 0 0 1.35rem; min-width: 0; }
+#suggest-form legend, .suggestion-output h2 { font: 650 1.2rem/1.2 var(--sans); margin-bottom: .75rem; padding: 0; letter-spacing: 0; }
+.room-fields { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.room-fields input { display: block; width: 100%; padding: .45rem .55rem; margin-top: .3rem; border: 1px solid #aeb4b6; border-radius: 4px; font: inherit; }
+#suggest-options label { display: flex; gap: .55rem; align-items: center; min-height: 2.2rem; }
+#suggest-options input { width: 1.1rem; height: 1.1rem; accent-color: var(--night); }
+#suggest-form button { border: 0; }
+#suggest-status, .suggest-note { color: var(--muted); }
+.suggest-note { margin-top: 1.15rem; font-size: .88rem; }
+.suggest-results { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem),1fr)); }
+.suggest-results:not(:empty) { margin-top: 1rem; }
+.suggest-card { display: flex; flex-direction: column; align-items: flex-start; border: 1px solid var(--line); padding: .9rem; border-radius: 4px; }
+.suggest-card h3 { font-size: 1.12rem; line-height: 1.2; }
+.suggest-plan { width: 100%; height: 13rem; display: grid; place-items: center; margin: .75rem 0; background: #f4f5f4; }
+.suggest-room { position: relative; width: min(93%,calc(190px * var(--ratio))); aspect-ratio: var(--ratio); background: #fff; outline: 1px solid #aeb4b6; }
+.suggest-plan-item { position: absolute; display: grid; place-items: center; overflow: hidden; border: 1px solid #fff; background: #c2d0ce; color: #102327; font-size: clamp(.55rem, 1.1vw, .75rem); font-weight: 650; }
+.suggest-plan-item[data-module="fridge"], .suggest-plan-item[data-module="stove"] { background: #102327; color: white; }
+.suggest-plan-item[data-module="wallCabinet"] { background: #ffef6699; border: 1px dashed #776d00; }
+.suggest-card p { color: var(--muted); font-size: .88rem; margin: .3rem 0 .65rem; }
+.suggest-card strong { font-size: 1.15rem; margin: auto 0 .65rem; }
+@media (max-width: 725px) { .suggestion-grid { grid-template-columns: minmax(0, 1fr); } }

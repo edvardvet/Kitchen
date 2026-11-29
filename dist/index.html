@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#ffffff">
+  <title>Форма — кухни на заказ для вашего дома</title>
+  <meta name="description" content="Примерьте кухню к своему дому. Выберите планировку и материалы, расставьте мебель в 3D и посмотрите предварительную стоимость.">
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="home.css?v=3">
+  <script defer src="model.js"></script><script defer src="materials.js?v=2"></script><script defer src="home.js?v=2"></script>
+</head>
+<body id="top">
+<header class="page-nav">
+  <a class="wordmark" href="#top" aria-label="Форма — главная"><img src="assets/mark.svg" alt="">ФОРМА</a>
+  <nav aria-label="Разделы сайта"><a href="#catalog">Каталог</a><a href="#kitchens">Проекты</a><a href="#materials">Материалы</a><a href="#atelier">Производство</a></nav>
+  <a class="studio-link" href="planner.html">Рассчитать кухню</a>
+</header>
+<main>
+  <section class="cover" aria-labelledby="cover-title">
+    <div class="cover-copy">
+      <h1 id="cover-title">Кухни на заказ</h1>
+      <p>Свое производство. Соберите кухню по вашим размерам в 3D и получите предварительную смету.</p>
+      <a class="pill primary" href="planner.html"><span class="cube" aria-hidden="true"></span>Открыть 3D-конструктор</a>
+      <a class="pill suggestion-link" href="suggest.html">Подобрать планировку</a>
+    </div>
+    <figure class="cover-photo">
+      <img class="cover-frame current" src="assets/light.webp" width="1672" height="941" alt="Светлая кухня с ясеневыми фасадами" fetchpriority="high">
+      <img class="cover-frame" src="assets/dark.webp" width="1672" height="941" alt="Кухня с графитовыми фасадами и каменной столешницей" aria-hidden="true" decoding="async">
+      <img class="cover-frame" src="assets/hero.webp" width="1672" height="941" alt="Солнечная кухня с ореховыми фасадами и светлым островом" aria-hidden="true" decoding="async">
+      <figcaption><span id="cover-caption">Светлый ясень</span><small>Интерьерная концепция</small></figcaption>
+      <div class="cover-controls" role="group" aria-label="Смена кухонь на первом экране" hidden>
+        <button data-cover="0" type="button" aria-label="Светлый ясень" aria-pressed="true"></button>
+        <button data-cover="1" type="button" aria-label="Графитовые фасады" aria-pressed="false"></button>
+        <button data-cover="2" type="button" aria-label="Тёплый орех" aria-pressed="false"></button>
+        <button id="cover-play" type="button" aria-label="Приостановить показ"><span aria-hidden="true"></span></button>
+      </div>
+    </figure>
+  </section>
+  <section id="catalog" class="catalog-band" aria-labelledby="catalog-title">
+    <div class="catalog-inner">
+      <div><h2 id="catalog-title">Каталог кухонь</h2><p>Выберите планировку для своего проекта.</p></div>
+      <nav class="category-links" aria-label="Планировки кухонь">
+        <a href="#layout-line">Прямые</a>
+        <a href="#layout-corner">Угловые</a>
+        <a href="#layout-island">С островом</a>
+      </nav>
+    </div>
+  </section>
+  <section class="stories section" id="kitchens" aria-labelledby="story-title">
+    <div class="section-heading"><h2 id="story-title">Проекты кухонь</h2>
+    <p>Концепции с готовой расстановкой. Откройте любую и подстройте под свою комнату.</p></div>
+    <div class="layouts-grid">
+      <a class="layout" id="layout-line" href="planner.html?concept=ash">
+        <img src="assets/light.webp" alt="" width="1672" height="941" loading="lazy">
+        <h3>Прямая</h3><p>Шкафы вдоль одной стены, больше места для стола.</p><span class="text-action">Открыть прямую кухню в 3D</span>
+      </a>
+      <a class="layout" id="layout-corner" href="planner.html?concept=graphite">
+        <img src="assets/dark.webp" alt="" width="1672" height="941" loading="lazy">
+        <h3>Угловая</h3><p>Мебель вдоль двух стен, рабочие зоны можно разделить.</p><span class="text-action">Открыть угловую кухню в 3D</span>
+      </a>
+      <a class="layout" id="layout-island" href="planner.html?concept=walnut">
+        <img src="assets/hero.webp" alt="" width="1672" height="941" loading="lazy">
+        <h3>С островом</h3><p>Дополнительная столешница и место для завтрака.</p><span class="text-action">Открыть кухню с островом в 3D</span>
+      </a>
+    </div>
+  </section>
+  <section id="materials" class="material-section section">
+    <figure class="material-photo">
+      <canvas id="material-preview" width="512" height="512" role="img" aria-label="Фактура шпона ореха"></canvas>
+      <figcaption><strong id="material-name">Шпон ореха</strong><span>Цвет и фактура в 3D-модели</span></figcaption>
+    </figure>
+    <div class="material-copy"><h2>Материалы</h2>
+    <h3>Фасады</h3><div class="sample-list" id="home-facades" role="group" aria-label="Фасады"></div>
+    <h3>Столешницы</h3><div class="sample-list" id="home-counters" role="group" aria-label="Столешницы"></div>
+    <a id="material-try" class="pill primary" href="planner.html?finish=walnut">Примерить в 3D</a></div>
+  </section>
+  <section id="atelier" class="workshop section"><div class="workshop-copy"><h2>Собственное производство</h2>
+    <p>Изготавливаем гарнитуры по размерам помещения. В конструкторе можно подобрать ширину тумб, высоту полок и сохранить расстановку со сметой.</p>
+    <a class="pill primary" href="planner.html">Собрать свой проект</a></div>
+    <figure><img src="assets/edge-study.webp" alt="Руки мастера проверяют закругление деревянной кромки" loading="lazy"><figcaption>Деталь фасада · иллюстрация процесса</figcaption></figure></section>
+</main><footer><a class="wordmark" href="#top"><img src="assets/mark.svg" alt="">ФОРМА</a><span>Кухни собственного производства</span><a href="#top">Наверх</a></footer>
+</body></html>

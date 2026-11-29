@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Подбор планировки кухни — Форма</title>
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="home.css?v=2">
+  <link rel="stylesheet" href="suggest.css">
+  <script defer src="model.js"></script>
+  <script defer src="layout-suggestions.js?v=2"></script>
+  <script defer src="suggest.js"></script>
+</head>
+<body>
+  <header class="page-nav">
+    <a class="wordmark" href="index.html" aria-label="Форма — главная"><img src="assets/mark.svg" alt="">ФОРМА</a>
+    <a class="studio-link" href="planner.html">Открыть 3D-конструктор</a>
+  </header>
+  <main class="section suggestion-page">
+    <h1>Подобрать планировку</h1>
+    <p class="intro">Укажите размеры комнаты и отметьте, что нужно разместить. Каждый вариант можно изменить в 3D.</p>
+    <div class="suggestion-grid">
+      <form id="suggest-form">
+        <fieldset>
+          <legend>Размеры комнаты</legend>
+          <div class="room-fields">
+            <label for="room-width">Ширина, см<input id="room-width" type="number" min="180" max="900" value="400" required></label>
+            <label for="room-depth">Глубина, см<input id="room-depth" type="number" min="180" max="900" value="330" required></label>
+          </div>
+        </fieldset>
+        <fieldset id="suggest-options">
+          <legend>Что разместить</legend>
+          <label><input type="checkbox" name="items" value="fridge" checked> Холодильник</label>
+          <label><input type="checkbox" name="items" value="sink" checked> Мойку</label>
+          <label><input type="checkbox" name="items" value="stove" checked> Плиту с духовкой</label>
+          <label><input type="checkbox" name="items" value="dishwasher" checked> Посудомоечную машину</label>
+          <label><input type="checkbox" name="items" value="drawers" checked> Тумбу с ящиками</label>
+          <label><input type="checkbox" name="items" value="wallCabinet"> Навесной шкаф</label>
+          <label><input type="checkbox" name="items" value="island"> Остров</label>
+        </fieldset>
+        <button class="pill primary" type="submit">Показать варианты</button>
+      </form>
+      <section class="suggestion-output" aria-labelledby="results-title">
+        <h2 id="results-title">Варианты расстановки</h2>
+        <p id="suggest-status" role="status">Заполните размеры и выберите нужные модули.</p>
+        <div id="suggest-results" class="suggest-results"></div>
+        <p class="suggest-note" id="suggest-note" hidden>Расчёт по демонстрационным ценам. Перед заказом сверьте расположение дверей, окон и коммуникаций.</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
