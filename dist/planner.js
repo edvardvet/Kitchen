@@ -3,6 +3,7 @@ const fmt=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
 const money=n=>fmt.format(n)+' ₽';
 const storageKey='forma.kitchen.v1';
 let room=preset();
+let previewing=false;
 let previousProject;
 try{const data=JSON.parse(localStorage.getItem(storageKey));if(validRoom(data)){room=data;previousProject=JSON.stringify(data)}}catch{}
 const params=new URLSearchParams(location.search),concept=params.get('concept'),finish=params.get('finish'),counter=params.get('counter');
@@ -56,7 +57,7 @@ function historyStep(back){
 }
 $('undo').onclick=()=>historyStep(true);$('redo').onclick=()=>historyStep(false);
 document.addEventListener('keydown',e=>{
-  if(document.querySelector('dialog[open]')||e.target.matches('input,select,textarea'))return;
+  if(previewing||document.querySelector('dialog[open]')||e.target.matches('input,select,textarea'))return;
   if((e.ctrlKey||e.metaKey)&&['KeyZ','KeyY'].includes(e.code)){e.preventDefault();historyStep(e.code==='KeyZ'&&!e.shiftKey)}
 });
 function message(text=''){
@@ -170,7 +171,7 @@ function position(id,x,z,drag=false){
   item.x=x;item.z=z;$('posX').value=x;$('posZ').value=z;scene.draw();return true;
 }
 let scene;
-const args=[()=>({room,selected}),select,(id,x,z)=>position(id,x,z,true),save];
+const args=[()=>({room,selected:previewing?undefined:selected}),select,(id,x,z)=>position(id,x,z,true),save];
 try{scene=new StudioScene($('scene'),...args)}
 catch(error){
   console.warn('Используется облегчённая графика:',error.message);
@@ -225,6 +226,11 @@ function positionOverlay(container,x,y){
   container.style.top=Math.max(53,Math.min(canvas.clientHeight-container.offsetHeight-45,y))+'px';
 }
 scene.onView=()=>{
+  if(previewing){
+    objectTools.hidden=true;
+    for(const handle of resizeHandles)handle.hidden=true;
+    return;
+  }
   manipulation.showHandles();
   const item=chosen();
   if(!item||scene.pointer||scene.pinch||manipulation.active()){objectTools.hidden=true;return}
@@ -261,6 +267,7 @@ $('object-more').onclick=()=>{
   showObjectMenu(objectTools.offsetLeft,objectTools.offsetTop+objectTools.offsetHeight+4);
 };
 $('scene').addEventListener('contextmenu',event=>{
+  if(previewing){event.preventDefault();return}
   const id=scene.itemAt(event);
   if(id===undefined)return;
   event.preventDefault();
@@ -287,6 +294,63 @@ for(const [id,key] of [['floor','floor'],['wall','wall'],['lightMode','light'],[
 function view(flat){scene.setView(flat);$('v2').setAttribute('aria-pressed',flat);$('v3').setAttribute('aria-pressed',!flat);$('gesture').textContent=flat?'Потяните стрелку, чтобы изменить ширину или глубину':'Потяните стрелку на модуле, чтобы изменить размер'}
 $('v2').onclick=()=>view(true);$('v3').onclick=()=>view(false);
 $('homeView').onclick=()=>scene.reset();$('zoomIn').onclick=()=>scene.magnify(1.16);$('zoomOut').onclick=()=>scene.magnify(1/1.16);
+const previewToggle=$('preview-toggle'),previewControls=document.querySelector('.preview-controls');
+const canvas=$('scene'),editorCanvasLabel=canvas.getAttribute('aria-label');
+const viewer=canvas.closest('.viewer'),previewHint=$('preview-hint'),enhancedPreview=typeof scene.previewAngle==='function';
+function choosePreviewAngle(eye){
+  $('preview-eye').setAttribute('aria-pressed',String(eye));
+  $('preview-overview').setAttribute('aria-pressed',String(!eye));
+  scene.previewAngle(eye);
+}
+function showPreview(active){
+  if(active&&manipulation.active())return;
+  const editorScroll=window.scrollY;
+  previewing=active;
+  closeObjectMenu();
+  message();
+  if(active){
+    objectTools.hidden=true;
+    for(const handle of resizeHandles)handle.hidden=true;
+  }
+  scene.setPreview(active);
+  document.body.classList.toggle('previewing',active);
+  previewToggle.querySelector('span').textContent=active?'К редактированию':'На весь экран';
+  previewControls.hidden=!active||!enhancedPreview;
+  previewHint.hidden=!active||!enhancedPreview;
+  viewer.setAttribute('aria-label',active?'Просмотр кухни':'Редактор расстановки');
+  canvas.setAttribute('aria-label',active?'Обзор кухни в 3D':editorCanvasLabel);
+  if(active&&enhancedPreview){
+    canvas.setAttribute('aria-describedby','preview-hint preview-keys');
+    $('preview-light').setAttribute('aria-pressed',String(room.light==='evening'));
+    choosePreviewAngle(false);
+  }else canvas.removeAttribute('aria-describedby');
+  if(active)previewToggle.dataset.editorScroll=editorScroll;
+  else window.scrollTo(0,Number(previewToggle.dataset.editorScroll));
+  previewToggle.focus({preventScroll:true});
+}
+previewToggle.onclick=()=>showPreview(!previewing);
+$('preview-overview').onclick=()=>choosePreviewAngle(false);
+$('preview-eye').onclick=()=>choosePreviewAngle(true);
+$('preview-light').onclick=()=>{
+  const warm=$('preview-light').getAttribute('aria-pressed')!=='true';
+  $('preview-light').setAttribute('aria-pressed',String(warm));
+  scene.previewLight=warm?'evening':'day';scene.draw();
+};
+canvas.addEventListener('keydown',event=>{
+  if(!previewing||!enhancedPreview)return;
+  const orbit={ArrowLeft:[-.15,0],ArrowRight:[.15,0],ArrowUp:[0,.12],ArrowDown:[0,-.12]};
+  if(Object.hasOwn(orbit,event.key)){
+    event.preventDefault();
+    const [yaw,pitch]=orbit[event.key];
+    scene.orbit(yaw,pitch);
+  }else if(event.key==='Enter'){
+    event.preventDefault();
+    if(!event.repeat)scene.toggleSelectedFront(selected);
+  }
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&previewing){event.preventDefault();showPreview(false)}
+});
 search.addEventListener('input',shelf);shelf();
 const versionKey='forma.kitchen.versions.v1';
 function savedVersions(){

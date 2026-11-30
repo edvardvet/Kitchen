@@ -35,14 +35,16 @@ const makeKitchenMesh = (() => {
     const {w, d, h} = itemSpec(item);
     const group = new THREE.Group();
     const batches = new Map();
+    let currentBatches = batches;
+    let pivotX = 0, pivotZ = 0;
     const identity = new THREE.Quaternion();
     const matrix = new THREE.Matrix4(), normalMatrix = new THREE.Matrix3();
     const point = new THREE.Vector3(), normal = new THREE.Vector3();
     const up = vector(0, 1, 0);
     function add(geometry, material, x, y, z, sx = 1, sy = 1, sz = 1, quaternion = identity) {
-      if (!batches.has(material)) batches.set(material, {p:[], n:[], uv:[], idx:[]});
-      const batch = batches.get(material), base = batch.p.length / 3;
-      matrix.compose(vector(x,y,z), quaternion, vector(sx,sy,sz));
+      if (!currentBatches.has(material)) currentBatches.set(material, {p:[], n:[], uv:[], idx:[]});
+      const batch = currentBatches.get(material), base = batch.p.length / 3;
+      matrix.compose(vector(x-pivotX,y,z-pivotZ), quaternion, vector(sx,sy,sz));
       normalMatrix.getNormalMatrix(matrix);
       const {position, normal: surface, uv} = geometry.attributes;
       for (let i = 0; i < position.count; i++) {
@@ -105,10 +107,50 @@ const makeKitchenMesh = (() => {
         for(let left=x+2;left<x+width-2;left+=2.7)box(left,y+.5,d-.88,1,height-1,.65,mats.front,.22);
       }
     }
+    const fronts = [];
+    function movingFront(hinge, swing, slide, build) {
+      const front = new THREE.Group();
+      front.position.set(hinge,0,d-2);
+      front.userData.front = {swing,slide,closedZ:d-2,amount:0,open:false};
+      const parts = new Map();
+      currentBatches = parts;
+      pivotX = hinge;
+      pivotZ = d-2;
+      build();
+      fronts.push([front,parts]);
+      currentBatches = batches;
+      pivotX = pivotZ = 0;
+    }
     function doubleDoors(y,height) {
-      door(0,y,w/2,height); door(w/2,y,w/2,height);
-      pull(w/2-3.1,y+height*.83,Math.min(11,height*.22),d-1,true);
-      pull(w/2+3.1,y+height*.83,Math.min(11,height*.22),d-1,true);
+      movingFront(.6,-Math.PI*.47,0,()=>{
+        door(0,y,w/2,height);
+        pull(w/2-3.1,y+height*.83,Math.min(11,height*.22),d-1,true);
+      });
+      movingFront(w-.6,Math.PI*.47,0,()=>{
+        door(w/2,y,w/2,height);
+        pull(w/2+3.1,y+height*.83,Math.min(11,height*.22),d-1,true);
+      });
+    }
+    function cabinetInterior(y,top,shelves=1,cap=true) {
+      const depth=d-4.2;
+      box(.3,y,.3,1.65,top-y,depth,mats.body);
+      box(w-1.95,y,.3,1.65,top-y,depth,mats.body);
+      box(1.95,y,.3,w-3.9,top-y,1.65,mats.body);
+      for(let i=0;i<shelves+(cap?2:1);i++){
+        const height=y+(top-y-1.6)*i/(shelves+1);
+        box(1.95,height,1.95,w-3.9,1.6,depth-1.85,mats.body);
+      }
+    }
+    function drawer(y,height) {
+      movingFront(0,0,d*.57,()=>{
+        door(0,y,w,height);
+        pull(w/2,y+height-3.3,w*.42);
+        const rear=d*.22, depth=d-3.2-rear, side=Math.min(8,height*.55);
+        box(2.15,y+1,rear,w-4.3,1.4,depth,mats.body);
+        box(2.15,y+2,rear,1.4,side,depth,mats.body);
+        box(w-3.55,y+2,rear,1.4,side,depth,mats.body);
+        box(3.55,y+2,rear,w-7.1,side,1.4,mats.body);
+      });
     }
     function carcass(top) {
       box(1.8,.5,2.3,w-3.6,8.2,d-7.3,mats.dark);
@@ -195,12 +237,13 @@ const makeKitchenMesh = (() => {
     const floorTypes=['fridge','sink','dishwasher','stove','drawers','cupboard','tall','island','ovenTower','wineCooler'];
     const top=Boolean(itemSpec(item).top), bodyTop=top?h-3:h;
     if(floorTypes.includes(item.type)) {
-      if(item.type==='sink') {
-        // Leave the bowl cavity hollow instead of intersecting it with the carcass.
-        carcass(bodyTop-12);
-        box(.3,bodyTop-12,.3,2,12,d-3.9,mats.body);
-        box(w-2.3,bodyTop-12,.3,2,12,d-3.9,mats.body);
-      } else carcass(bodyTop);
+      if(['cupboard','sink','drawers','tall','island','ovenTower','fridge'].includes(item.type)) {
+        box(1.8,.5,2.3,w-3.6,8.2,d-7.3,mats.dark);
+        const shelves=['tall','fridge'].includes(item.type)?4:['sink','drawers','ovenTower'].includes(item.type)?0:1;
+        cabinetInterior(8.25,bodyTop,shelves,item.type!=='sink');
+      } else {
+        carcass(bodyTop);
+      }
       if(top && item.type!=='sink'){
         if(item.type==='island'&&item.variant==='rounded')roundedIslandTop(bodyTop);
         else box(0,bodyTop,0,w,3,d,mats.counter,.6);
@@ -211,7 +254,7 @@ const makeKitchenMesh = (() => {
         const heights=[.40,.35,.25]; let y=8.4;
         for(const fraction of heights) {
           const height=(bodyTop-8.4)*fraction;
-          door(0,y,w,height); pull(w/2,y+height-3.3,w*.42); y+=height;
+          drawer(y,height);y+=height;
         } break;
       }
       case 'cupboard':
@@ -232,15 +275,22 @@ const makeKitchenMesh = (() => {
       }
       case 'fridge': {
         const split=h*.36;
-        door(0,8.3,w,split-8.3); door(0,split,w,h-split);
-        pull(w-5.1,split+23,30,d-1,true); pull(w-5.1,split-13,15,d-1,true);
+        movingFront(.6,-Math.PI*.47,0,()=>{
+          door(0,8.3,w,split-8.3);pull(w-5.1,split-13,15,d-1,true);
+        });
+        movingFront(.6,-Math.PI*.47,0,()=>{
+          door(0,split,w,h-split);pull(w-5.1,split+23,30,d-1,true);
+        });
+        box(2,split-1,2,w-4,2,d-6,mats.light);
         break;
       }
       case 'tall':
-        door(0,8.3,w,h-8.3);pull(w-4.8,h*.53,27,d-1,true);break;
+        movingFront(.6,-Math.PI*.47,0,()=>{door(0,8.3,w,h-8.3);pull(w-4.8,h*.53,27,d-1,true)});break;
       case 'ovenTower':
-        door(0,8.3,w,h*.36-8.3);pull(w/2,h*.36-4,w*.44);
-        oven(h*.36,59);door(0,h*.36+60,w,h-h*.36-60);pull(w/2,h*.36+65,w*.44);break;
+        drawer(8.3,h*.36-8.3);
+        oven(h*.36,59);
+        box(1.95,h*.36+59,1.95,w-3.9,1.6,d-6.05,mats.body);
+        movingFront(.6,-Math.PI*.47,0,()=>{door(0,h*.36+60,w,h-h*.36-60);pull(w/2,h*.36+65,w*.44)});break;
       case 'wineCooler': {
         box(1,8.7,d-3,w-2,bodyTop-9.2,2.3,mats.black);
         box(4.2,16.5,d-1.2,w-8.4,bodyTop-21,.6,mats.glass);
@@ -258,7 +308,7 @@ const makeKitchenMesh = (() => {
         for(let j=0;j<3;j++)egg(w*.63+Math.cos(j*2.2)*3.2,h+3.3,d*.53+Math.sin(j*2.2)*3.2,3.5,3.1,3.6,mats.leaf);
         break;
       case 'wallCabinet':
-        box(.1,0,.1,w-.2,h,d-3.5,mats.body);doubleDoors(0,h);break;
+        cabinetInterior(0,h);doubleDoors(0,h);break;
       case 'openShelf': {
         const count=h>32?2:1;
         for(let j=0;j<count;j++) {
@@ -308,15 +358,20 @@ const makeKitchenMesh = (() => {
       }
       case 'plant':plant(w/2,0,d/2,Math.min(w,d)*.35,h);break;
     }
-    for(const [material,batch] of batches) {
-      const g=new THREE.BufferGeometry();
-      g.setAttribute('position',new THREE.Float32BufferAttribute(batch.p,3));
-      g.setAttribute('normal',new THREE.Float32BufferAttribute(batch.n,3));
-      g.setAttribute('uv',new THREE.Float32BufferAttribute(batch.uv,2));g.setIndex(batch.idx);
-      g.computeBoundingSphere();g.userData.unique=true;
-      const mesh=new THREE.Mesh(g,material);
-      mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
+    function bake(parent,parts) {
+      for(const [material,batch] of parts) {
+        const g=new THREE.BufferGeometry();
+        g.setAttribute('position',new THREE.Float32BufferAttribute(batch.p,3));
+        g.setAttribute('normal',new THREE.Float32BufferAttribute(batch.n,3));
+        g.setAttribute('uv',new THREE.Float32BufferAttribute(batch.uv,2));g.setIndex(batch.idx);
+        g.computeBoundingSphere();g.userData.unique=true;
+        const mesh=new THREE.Mesh(g,material);
+        mesh.castShadow=true;mesh.receiveShadow=true;parent.add(mesh);
+      }
     }
+    bake(group,batches);
+    for(const [front,parts] of fronts){bake(front,parts);group.add(front)}
+    group.userData.fronts=fronts.map(([front])=>front);
     return group;
   };
 })();

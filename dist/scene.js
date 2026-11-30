@@ -5,6 +5,7 @@ class KitchenScene {
     this.canvas=canvas;this.ctx=canvas.getContext('2d');this.state=getState;
     this.select=select;this.move=move;this.commit=commit;
     this.yaw=-.45;this.pitch=.57;this.goalYaw=this.yaw;this.goalPitch=this.pitch;
+    this.panX=this.panY=0;
     this.zoom=1;this.flat=false;this.hits=[];this.animations=new Map();
     this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
     new ResizeObserver(()=>this.draw()).observe(canvas);
@@ -13,9 +14,20 @@ class KitchenScene {
     canvas.addEventListener('pointerup',()=>this.up());
     canvas.addEventListener('pointercancel',()=>this.up());
     canvas.addEventListener('lostpointercapture',()=>this.up());
+    canvas.addEventListener('wheel',e=>{e.preventDefault();this.magnify(Math.exp(-e.deltaY*.0016))},{passive:false});
   }
   setView(flat){this.flat=flat;this.goalYaw=flat?0:-.45;this.goalPitch=flat?Math.PI/2:.57;this.draw()}
-  reset(){this.zoom=1;this.setView(this.flat)}
+  setPreview(active){
+    if(active){
+      const {flat,yaw,pitch,goalYaw,goalPitch,zoom,panX,panY}=this;
+      this.editorView={flat,yaw,pitch,goalYaw,goalPitch,zoom,panX,panY};
+      this.flat=false;this.reset();
+    }else{
+      Object.assign(this,this.editorView);this.draw();
+    }
+    this.preview=active;
+  }
+  reset(){this.zoom=1;this.panX=this.panY=0;this.setView(this.flat)}
   magnify(k){this.zoom=Math.min(2,Math.max(.65,this.zoom*k));this.draw()}
   arrive(id){if(!this.reduced)this.animations.set(id,performance.now());this.draw()}
   draw(){if(!this.frame)this.frame=requestAnimationFrame(t=>{this.frame=0;this.paint(t)})}
@@ -43,7 +55,8 @@ class KitchenScene {
     const projected=corners.map(p=>this.project(...p)),xs=projected.map(p=>p[0]),ys=projected.map(p=>p[1]);
     const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
     this.scale=Math.max(.1,Math.min((width-38)/(x1-x0),(height-122)/(y1-y0)))*this.zoom;
-    this.ox=width/2-(x0+x1)/2*this.scale;this.oy=height/2+4-(y0+y1)/2*this.scale;
+    this.ox=width/2+(this.panX-(x0+x1)/2)*this.scale;
+    this.oy=height/2+4+(this.panY-(y0+y1)/2)*this.scale;
     const c=this.cp;
     this.face([[0,0,0],[w,0,0],[w,0,d],[0,0,d]],'#d7d2c5','#aaa99b');
     for(let x=40;x<w;x+=40)this.line([x,0,0],[x,0,d],'#bfb9aa',.65);
@@ -140,16 +153,23 @@ class KitchenScene {
     }
   }
   down(e){
-    if(this.pointer||e.button!==0)return;
-    const [x,y]=this.point(e),id=this.pick(x,y);const item=this.state().room.items.find(i=>i.id===id);
+    const panning=e.button===1||(e.button===0&&e.shiftKey);
+    if(this.pointer||(!panning&&e.button!==0))return;
+    if(panning)e.preventDefault();
+    const [x,y]=this.point(e),id=this.preview||panning?undefined:this.pick(x,y);const item=this.state().room.items.find(i=>i.id===id);
     this.pointer={key:e.pointerId,x,y,id,origin:item?[item.x,item.z]:null,yaw:this.goalYaw,pitch:this.goalPitch};
+    if(panning)this.pointer.pan=[this.panX,this.panY];
     if(item)this.select(id);
     this.canvas.setPointerCapture(e.pointerId);
   }
   drag(e){
     const p=this.pointer;if(!p||p.key!==e.pointerId)return;
     const [x,y]=this.point(e),dx=x-p.x,dy=y-p.y;
-    if(p.origin){if(Math.abs(dx)+Math.abs(dy)<3)return;const a=this.floor(p.x,p.y),b=this.floor(x,y);this.move(p.id,p.origin[0]+b[0]-a[0],p.origin[1]+b[1]-a[1])}
+    if(p.pan){
+      this.panX=p.pan[0]+dx/this.scale;
+      this.panY=p.pan[1]+dy/this.scale;
+      this.draw();
+    }else if(p.origin){if(Math.abs(dx)+Math.abs(dy)<3)return;const a=this.floor(p.x,p.y),b=this.floor(x,y);this.move(p.id,p.origin[0]+b[0]-a[0],p.origin[1]+b[1]-a[1])}
     else if(!this.flat){this.goalYaw=p.yaw+dx*.009;this.goalPitch=Math.min(1.32,Math.max(.23,p.pitch+dy*.006));this.draw()}
   }
   up(){if(this.pointer?.origin)this.commit();this.pointer=null}
