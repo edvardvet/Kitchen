@@ -116,7 +116,8 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .scroll-pane { height: 300px; }
 }
 
-.tile { cursor: grab; touch-action: pan-x; user-select: none; }
+.tile { position: relative; cursor: grab; user-select: none; }
+.tile-grip { display: none; }
 .tile.is-dragging { cursor: grabbing; border-color: var(--olive); background: #fffbd4; }
 .resize-handle {
   position: absolute;
@@ -176,4 +177,44 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   font-size: .83rem;
 }
 .manipulation-label.blocked { background: #8b261e; }
-@media (pointer: coarse) { .resize-handle { width: 36px; height: 36px; } }
+.catalog-drag-hint { display: none; }
+@media (pointer: coarse) {
+  .tile-grip {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    touch-action: none;
+    -webkit-touch-callout: none;
+  }
+  .tile-grip svg {
+    width: 23px;
+    height: 23px;
+    padding: 2px;
+    border: 1px solid #a9b5b7;
+    border-radius: 6px;
+    background: white;
+    fill: none;
+    stroke: var(--olive);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    pointer-events: none;
+  }
+  .tile.is-dragging .tile-grip svg { background: var(--yellow); border-color: var(--olive); }
+  .resize-handle { width: 44px; height: 44px; }
+}
+@media (pointer: coarse) and (max-width: 720px) {
+  .workbench { grid-template-rows: clamp(260px,43svh,420px) auto auto; }
+  .history .version-button { white-space: nowrap; }
+  .viewer .object-tools { inset: 8px 8px auto auto; }
+  .view-top > span { position: absolute; right: 0; top: 44px; }
+  .catalog-drag-hint {
+    display: block;
+    margin: 0 0 5px;
+    color: var(--soft);
+    font-size: 13px;
+  }
+}

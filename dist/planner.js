@@ -102,8 +102,10 @@ function shelf(){
     const name=tileName(item);button.title='Добавить: '+name;button.setAttribute('aria-label',button.title);
     const image=document.createElement('img');image.src='assets/catalog/'+item.type+'.png';image.alt='';image.width=80;image.height=54;
     const label=document.createElement('span');label.textContent=name;
+    const grip=document.createElement('span');grip.className='tile-grip';grip.setAttribute('aria-hidden','true');
+    grip.innerHTML='<svg viewBox="0 0 20 20"><path d="M7 5h.01M13 5h.01M7 10h.01M13 10h.01M7 15h.01M13 15h.01"/></svg>';
     image.draggable=false;
-    button.append(image,label);manipulation.wireTile(button,item,()=>add(item.type,item));list.append(button);
+    button.append(image,label,grip);manipulation.wireTile(button,item,()=>add(item.type,item));list.append(button);
   }
   if(!matches.length){const empty=document.createElement('p');empty.className='no-matches';empty.textContent='Ничего не найдено. Попробуйте «мойка» или «шкаф».';list.append(empty)}
   requestAnimationFrame(shelfArrows);
@@ -215,6 +217,7 @@ const manipulation=directManipulation({
   scene, room:()=>room, selected:chosen, changed:update, place:placeItem, announce:message
 });
 const resizeHandles=[...document.querySelectorAll('.resize-handle')];
+const compactTouch=matchMedia('(pointer: coarse) and (max-width: 720px)');
 function positionOverlay(container,x,y){
   const canvas=$('scene');
   container.hidden=false;
@@ -227,6 +230,11 @@ scene.onView=()=>{
   if(!item||scene.pointer||scene.pinch||manipulation.active()){objectTools.hidden=true;return}
   const [x,y]=scene.screenPoint(item),canvas=$('scene');
   if(x<0||y<0||x>canvas.clientWidth||y>canvas.clientHeight){objectTools.hidden=true;return}
+  if(compactTouch.matches){
+    objectTools.style.left=objectTools.style.top='';
+    objectTools.hidden=false;
+    return;
+  }
   const handles=resizeHandles.filter(handle=>!handle.hidden).map(handle=>{
     const radius=handle.offsetWidth/2+4;
     return {left:handle.offsetLeft-radius,right:handle.offsetLeft+radius,

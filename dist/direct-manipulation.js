@@ -1,6 +1,7 @@
 function directManipulation({scene, room, selected, changed, place, announce}) {
   const canvas = scene.canvas;
   const viewer = canvas.parentElement;
+  const touchInput = matchMedia('(pointer: coarse)');
   const preview = document.createElement('div');
   preview.className = 'placement-preview';
   preview.hidden = true;
@@ -127,7 +128,10 @@ function directManipulation({scene, room, selected, changed, place, announce}) {
       if (resize?.handle!==handle) handle.hidden=outside;
       if (handle.hidden) continue;
       const radius=handle.offsetWidth/2;
-      const {left,top}=resizeHandlePosition(x,y,canvas.clientWidth,canvas.clientHeight,radius,placed);
+      const axisLength=Math.hypot(vx,vy);
+      // On touch screens, keep the larger hit area outside the edge it edits.
+      const offset=touchInput.matches&&axisLength ? (radius+4)/axisLength : 0;
+      const {left,top}=resizeHandlePosition(x+vx*offset,y+vy*offset,canvas.clientWidth,canvas.clientHeight,radius,placed);
       placed.push({left,top});
       handle.style.left=left+'px';
       handle.style.top=top+'px';
