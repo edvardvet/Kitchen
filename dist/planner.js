@@ -297,10 +297,18 @@ $('homeView').onclick=()=>scene.reset();$('zoomIn').onclick=()=>scene.magnify(1.
 const previewToggle=$('preview-toggle'),previewControls=document.querySelector('.preview-controls');
 const canvas=$('scene'),editorCanvasLabel=canvas.getAttribute('aria-label');
 const viewer=canvas.closest('.viewer'),previewHint=$('preview-hint'),enhancedPreview=typeof scene.previewAngle==='function';
-function choosePreviewAngle(eye){
-  $('preview-eye').setAttribute('aria-pressed',String(eye));
+function detailModule(){
+  const hasWorktop=item=>item&&catalog[item.type].top&&item.type!=='stove';
+  const item=chosen();
+  if(hasWorktop(item))return item;
+  return room.items.find(i=>i.type==='island')||room.items.find(hasWorktop)||
+    (item&&customizableFronts.includes(item.type)?item:room.items.find(i=>customizableFronts.includes(i.type)));
+}
+function choosePreviewAngle(eye,item){
+  $('preview-eye').setAttribute('aria-pressed',String(eye&&!item));
   $('preview-overview').setAttribute('aria-pressed',String(!eye));
-  scene.previewAngle(eye);
+  $('preview-detail').setAttribute('aria-pressed',String(Boolean(item)));
+  scene.previewAngle(eye,item);
 }
 function showPreview(active){
   if(active&&manipulation.active())return;
@@ -321,6 +329,7 @@ function showPreview(active){
   canvas.setAttribute('aria-label',active?'Обзор кухни в 3D':editorCanvasLabel);
   if(active&&enhancedPreview){
     canvas.setAttribute('aria-describedby','preview-hint preview-keys');
+    $('preview-detail').hidden=!detailModule();
     $('preview-light').setAttribute('aria-pressed',String(room.light==='evening'));
     choosePreviewAngle(false);
   }else canvas.removeAttribute('aria-describedby');
@@ -331,6 +340,7 @@ function showPreview(active){
 previewToggle.onclick=()=>showPreview(!previewing);
 $('preview-overview').onclick=()=>choosePreviewAngle(false);
 $('preview-eye').onclick=()=>choosePreviewAngle(true);
+$('preview-detail').onclick=()=>choosePreviewAngle(true,detailModule());
 $('preview-light').onclick=()=>{
   const warm=$('preview-light').getAttribute('aria-pressed')!=='true';
   $('preview-light').setAttribute('aria-pressed',String(warm));

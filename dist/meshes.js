@@ -4,7 +4,7 @@ const makeKitchenMesh = (() => {
   let boxTemplate, cylinderTemplate, sphereTemplate, ringTemplate;
   const vector = (x, y, z) => new THREE.Vector3(x, y, z);
 
-  function roundedPanel(width, height, depth, radius) {
+  function roundedPanel(width, height, depth, radius, surfaceUV) {
     const geometry = boxTemplate.clone();
     const positions = geometry.attributes.position;
     const normals = geometry.attributes.normal;
@@ -18,11 +18,14 @@ const makeKitchenMesh = (() => {
       const n = vector(xyz[0] - core[0], xyz[1] - core[1], xyz[2] - core[2]).normalize();
       positions.setXYZ(i, core[0] + n.x * bevel, core[1] + n.y * bevel, core[2] + n.z * bevel);
       normals.setXYZ(i, n.x, n.y, n.z);
-      // Main panel faces keep planar UVs across their entire width and height.
       const face = Math.floor(i / 16);
-      const uv = face < 2 ? [xyz[2] / depth, xyz[1] / height]
-        : face < 4 ? [xyz[0] / width, xyz[2] / depth] : [xyz[0] / width, xyz[1] / height];
-      geometry.attributes.uv.setXY(i, uv[0] + .5, uv[1] + .5);
+      if (surfaceUV) {
+        geometry.attributes.uv.setXY(i,...surfaceUV(positions.getX(i),positions.getY(i),positions.getZ(i),n,face));
+      } else {
+        const uv = face < 2 ? [xyz[2] / depth, xyz[1] / height]
+          : face < 4 ? [xyz[0] / width, xyz[2] / depth] : [xyz[0] / width, xyz[1] / height];
+        geometry.attributes.uv.setXY(i, uv[0] + .5, uv[1] + .5);
+      }
     }
     return geometry;
   }
@@ -41,17 +44,24 @@ const makeKitchenMesh = (() => {
     const matrix = new THREE.Matrix4(), normalMatrix = new THREE.Matrix3();
     const point = new THREE.Vector3(), normal = new THREE.Vector3();
     const up = vector(0, 1, 0);
+    const offsetU = item.id * .381966 % 1, offsetV = item.id * .618034 % 1;
+    // The slab keeps a shared centimetre grid around cutouts and across its edge.
+    function slabUV(x,z,edge,nx,nz) {
+      return [(x + nx*edge)/215 + offsetU,(z + nz*edge)/215 + offsetV];
+    }
     function add(geometry, material, x, y, z, sx = 1, sy = 1, sz = 1, quaternion = identity) {
       if (!currentBatches.has(material)) currentBatches.set(material, {p:[], n:[], uv:[], idx:[]});
       const batch = currentBatches.get(material), base = batch.p.length / 3;
       matrix.compose(vector(x-pivotX,y,z-pivotZ), quaternion, vector(sx,sy,sz));
       normalMatrix.getNormalMatrix(matrix);
       const {position, normal: surface, uv} = geometry.attributes;
+      const roundWood = material === mats.oak && (geometry === cylinderTemplate || geometry.type === 'LatheGeometry');
       for (let i = 0; i < position.count; i++) {
         point.fromBufferAttribute(position,i).applyMatrix4(matrix);
         normal.fromBufferAttribute(surface,i).applyNormalMatrix(normalMatrix);
         batch.p.push(point.x,point.y,point.z); batch.n.push(normal.x,normal.y,normal.z);
-        batch.uv.push(uv.getX(i),uv.getY(i));
+        if (roundWood) batch.uv.push((point.x+pivotX)/105+offsetU,(point.z+pivotZ)/180+offsetV);
+        else batch.uv.push(uv.getX(i),uv.getY(i));
       }
       if (geometry.index) {
         for (const index of geometry.index.array) batch.idx.push(base + index);
@@ -60,8 +70,18 @@ const makeKitchenMesh = (() => {
       }
     }
     function box(x,y,z,width,height,depth,material,bevel=.32) {
-      const g = roundedPanel(width,height,depth,bevel);
-      add(g,material,x+width/2,y+height/2,z+depth/2);
+      const cx = x+width/2, cy = y+height/2, cz = z+depth/2;
+      let surfaceUV;
+      if (material === mats.counter) {
+        surfaceUV = (px,py,pz,n) => slabUV(cx+px,cz+pz,height/2-py,n.x,n.z);
+      } else if (material === mats.front || material === mats.oak) {
+        surfaceUV = (px,py,pz,_normal,face) => [
+          (face < 2 ? cz+pz : cx+px)/105 + offsetU,
+          (face >= 2 && face < 4 ? cz+pz : cy+py)/180 + offsetV
+        ];
+      }
+      const g = roundedPanel(width,height,depth,bevel,surfaceUV);
+      add(g,material,cx,cy,cz);
       g.dispose();
     }
     function egg(x,y,z,sx,sy,sz,material,q) {
@@ -173,11 +193,12 @@ const makeKitchenMesh = (() => {
       const bowlW=Math.min(w*.79,item.variant==='double'?90:53), bowlD=Math.min(d*.60,37);
       const x=(w-bowlW)/2,z=(d-bowlD)/2+2;
       const basin=item.variant==='black'?mats.dark:mats.metal;
-      // Stone surround, sloping steel walls and an actual recessed basin.
-      box(0,y,0,w,3,z,mats.counter);
-      box(0,y,z+bowlD,w,3,d-z-bowlD,mats.counter);
-      box(0,y,z,x,3,bowlD,mats.counter);
-      box(x+bowlW,y,z,w-x-bowlW,3,bowlD,mats.counter);
+      const slab = new THREE.Shape();
+      slab.moveTo(0,0);slab.lineTo(w,0);slab.lineTo(w,d);slab.lineTo(0,d);slab.closePath();
+      const hole = new THREE.Path(), front = d-z-bowlD, back = d-z;
+      hole.moveTo(x,front);hole.lineTo(x,back);hole.lineTo(x+bowlW,back);hole.lineTo(x+bowlW,front);hole.closePath();
+      slab.holes.push(hole);
+      slabTop(slab,y);
       box(x+.7,y-10,z+.7,bowlW-1.4,1.3,bowlD-1.4,basin);
       box(x,y-9,z,1.6,12.4,bowlD,basin);
       box(x+bowlW-1.6,y-9,z,1.6,12.4,bowlD,basin);
@@ -198,10 +219,16 @@ const makeKitchenMesh = (() => {
       shape.lineTo(w,d-r);shape.quadraticCurveTo(w,d,w-r,d);
       shape.lineTo(r,d);shape.quadraticCurveTo(0,d,0,d-r);
       shape.lineTo(0,r);shape.quadraticCurveTo(0,0,r,0);
+      slabTop(shape,y);
+    }
+    function slabTop(shape,y) {
       const geometry=new THREE.ExtrudeGeometry(shape,{depth:3,bevelEnabled:false,curveSegments:6});
-      const position=geometry.attributes.position,uv=geometry.attributes.uv;
-      for(let i=0;i<uv.count;i++)uv.setXY(i,position.getX(i)/w,position.getY(i)/d);
       geometry.rotateX(-Math.PI/2);
+      const {position,normal,uv}=geometry.attributes;
+      for(let i=0;i<uv.count;i++){
+        const edge=3-position.getY(i);
+        uv.setXY(i,...slabUV(position.getX(i),position.getZ(i)+d,edge,normal.getX(i),normal.getZ(i)));
+      }
       add(geometry,mats.counter,0,y,d);
       geometry.dispose();
     }

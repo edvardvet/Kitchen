@@ -59,7 +59,7 @@ function selectMaterial(button, type, key, material) {
   for (const candidate of materialButtons) {
     candidate.setAttribute('aria-pressed', String(candidate === button));
   }
-  previewContext.drawImage(kitchenFinishPreview(type, key), 0, 0);
+  previewContext.drawImage(kitchenFinishPreview(type, key), 0, 0, preview.width, preview.height);
   preview.setAttribute('aria-label', 'Образец материала: ' + material.name);
   materialName.textContent = material.name;
   materialLink.href = 'planner.html?' + new URLSearchParams({[type]: key});

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Студия кухни — Форма</title><link rel="icon" href="assets/mark.svg"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="planner.css?v=10">
-<script defer src="assets/three.min.js"></script><script defer src="model.js?v=3"></script><script defer src="materials.js?v=2"></script><script defer src="meshes.js?v=3"></script><script defer src="scene.js?v=6"></script><script defer src="webgl.js?v=6"></script><script defer src="direct-manipulation.js?v=4"></script><script defer src="planner.js?v=11"></script></head>
+<script defer src="assets/three.min.js"></script><script defer src="model.js?v=3"></script><script defer src="materials.js?v=3"></script><script defer src="meshes.js?v=4"></script><script defer src="scene.js?v=6"></script><script defer src="webgl.js?v=7"></script><script defer src="direct-manipulation.js?v=4"></script><script defer src="planner.js?v=12"></script></head>
 <body><header class="mast"><a class="brand" href="index.html" aria-label="Форма — главная"><img src="assets/mark.svg" alt="">ФОРМА</a><nav class="studio-nav" aria-label="Разделы сайта"><a href="suggest.html">Подобрать планировку</a><a href="index.html#materials">Материалы</a></nav><a href="index.html#kitchens" class="back">К проектам</a></header>
 <main class="studio"><div class="studio-head"><h1>3D-конструктор кухни</h1><div class="history"><span id="saved">Проект на этом устройстве</span><button id="openVersions" class="version-button">Мои варианты</button><button id="undo" title="Отменить (Ctrl+Z)" aria-label="Отменить изменение"><svg viewBox="0 0 24 24"><path d="m9 5-5 5 5 5M5 10h9a6 6 0 0 1 0 12" transform="translate(0 -2)"/></svg></button><button id="redo" title="Повторить (Ctrl+Shift+Z)" aria-label="Повторить изменение"><svg viewBox="0 0 24 24"><path d="m15 5 5 5-5 5m4-5h-9a6 6 0 0 0 0 12" transform="translate(0 -2)"/></svg></button></div></div>
 <div class="workbench"><section class="viewer" aria-label="Редактор расстановки">
@@ -16,6 +16,7 @@
     <button id="preview-overview" type="button" aria-pressed="true">Вся кухня</button>
     <button id="preview-eye" type="button" aria-pressed="false">На уровне глаз</button>
   </div>
+  <button id="preview-detail" class="view-button" type="button" aria-pressed="false" title="Рассмотреть фактуру фасада и столешницы">Крупный план</button>
   <button id="preview-light" class="view-button" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15a8.5 8.5 0 0 1-11-11 8.5 8.5 0 1 0 11 11Z"/></svg>Вечерний свет</button>
 </div>
 <p id="preview-hint" hidden>Перетащите сцену, чтобы изменить ракурс. <span class="mouse-pan-hint">Зажмите колёсико и потяните, чтобы сдвинуть камеру. </span>Нажмите на дверцу или ящик, чтобы открыть.</p>

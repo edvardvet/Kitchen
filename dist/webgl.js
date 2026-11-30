@@ -66,13 +66,13 @@ class StudioScene {
   magnify(factor){this.zoom=Math.max(.6,Math.min(this.preview?1.85:2.7,this.zoom*factor));this.draw()}
   reset(){
     this.zoom=1;this.pan.set(0,0,0);
-    if(this.preview)this.previewAngle(this.eye);else this.setView(this.flat);
+    if(this.preview)this.previewAngle(this.eye,this.detailItem);else this.setView(this.flat);
   }
   setPreview(active){
     if(active){
       const {yaw,pitch,goalYaw,goalPitch,zoom}=this;
       this.editorView={yaw,pitch,goalYaw,goalPitch,zoom,pan:this.pan.clone()};
-      this.preview=true;this.eyeMix=0;this.yaw=-.38;this.pitch=.53;
+      this.preview=true;this.eyeMix=0;this.detailMix=0;this.yaw=-.38;this.pitch=.53;
       this.previewAngle(false);
     }else{
       Object.assign(this,this.editorView);
@@ -83,11 +83,22 @@ class StudioScene {
       this.draw();
     }
   }
-  previewAngle(eye){
+  previewAngle(eye,item){
     this.eye=eye;
-    const offset=(eye?-.26:-.38)-this.yaw;
+    this.detailItem=item;
+    let yaw=eye?-.26:-.38, pitch=eye?.018:.53;
+    if(item){
+      const spec=itemSpec(item), turn=rotatedModule(item,spec);
+      this.detailTarget=new THREE.Vector3(
+        item.x+turn.w/2,spec.base+(spec.top?spec.h-8:spec.h*.57),item.z+turn.d/2
+      );
+      this.detailWidth=Math.min(spec.w,125)+18;
+      yaw=-turn.rad-.28;
+      pitch=.34;
+    }
+    const offset=yaw-this.yaw;
     this.goalYaw=this.yaw+Math.atan2(Math.sin(offset),Math.cos(offset));
-    this.goalPitch=eye?.018:.53;
+    this.goalPitch=pitch;
     this.zoom=1;this.pan.set(0,0,0);this.draw();
   }
   toggleFront(front){
@@ -255,18 +266,28 @@ class StudioScene {
     const spanY=spanZ*Math.sin(this.pitch)+230*Math.cos(this.pitch);
     const size=Math.max(spanY*1.14,spanX/aspect*1.12)/this.zoom;
     let camera=this.camera,distance=1800,height=Math.max(0,93*(1-top));
+    let targetX=room.w/2,targetZ=room.d/2;
     if(this.preview){
       this.eyeMix=this.blend(this.eyeMix,Number(this.eye),delta,speed);
+      this.detailMix=this.blend(this.detailMix,Number(Boolean(this.detailItem)),delta,speed);
       camera=this.previewCamera;camera.aspect=aspect;
       const tangent=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
       const nearDepth=spanZ*Math.cos(this.pitch)/2+115*Math.sin(this.pitch);
       distance=(size*this.zoom/(2*tangent)+nearDepth*.75)/this.zoom;
       height=105+34*this.eyeMix;
+      if(this.detailMix>0){
+        const mix=this.detailMix,focus=this.detailTarget;
+        const near=Math.max(158,this.detailWidth/(2*tangent*aspect))/this.zoom;
+        targetX=THREE.MathUtils.lerp(targetX,focus.x,mix);
+        targetZ=THREE.MathUtils.lerp(targetZ,focus.z,mix);
+        height=THREE.MathUtils.lerp(height,focus.y,mix);
+        distance=THREE.MathUtils.lerp(distance,near,mix);
+      }
       this.previewSpan=2*distance*tangent*aspect;
     }else{
       Object.assign(camera,{left:-size*aspect/2,right:size*aspect/2,top:size/2,bottom:-size/2});
     }
-    const target=new THREE.Vector3(room.w/2,height,room.d/2).add(this.pan);
+    const target=new THREE.Vector3(targetX,height,targetZ).add(this.pan);
     camera.position.set(target.x+distance*Math.sin(this.yaw)*Math.cos(this.pitch),target.y+distance*Math.sin(this.pitch),target.z+distance*Math.cos(this.yaw)*Math.cos(this.pitch));
     camera.lookAt(target);camera.updateProjectionMatrix();camera.updateMatrixWorld();
     const back=Math.cos(this.yaw)>-.03&&this.pitch<1.48,side=Math.sin(this.yaw)<.04&&this.pitch<1.48;
@@ -275,7 +296,7 @@ class StudioScene {
     this.renderer.render(this.world,camera);
     this.onView?.();
     if(this.arrivals.size||moving||this.goalPitch!==this.pitch||this.goalYaw!==this.yaw||
-      this.preview&&this.eyeMix!==Number(this.eye))this.draw();
+      this.preview&&(this.eyeMix!==Number(this.eye)||this.detailMix!==Number(Boolean(this.detailItem))))this.draw();
   }
   setRay(e){
     const rect=this.canvas.getBoundingClientRect();
